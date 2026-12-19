@@ -4,7 +4,7 @@
     "target": {
       "namespace": "android_app",
       "package_name": "app.wavefit.app",
-      "sha256_cert_fingerprints": ["CA:38:94:9C:F2:21:D4:02:C8:97:B8:B3:92:73:B2:A6:F2:17:AB:5E:84:17:60:0B:52:70:46:8E:79:A8:DA:FF"]
+      "sha256_cert_fingerprints": ["3E:0B:87:14:E5:C1:8E:DB:79:31:9E:C9:F9:63:B2:45:6C:E6:56:CF:D3:B7:E8:93:18:34:14:3F:EA:D5:95:FD"]
     }
   }
 ]
