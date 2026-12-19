@@ -1,0 +1,939 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>WaveFit — тренировки волнами</title>
+<meta name="theme-color" content="#0f1216">
+<meta name="description" content="Тренировки волнами: схема под ваш максимум, таймер, дневник прогресса">
+<link rel="manifest" href="manifest.json">
+<link rel="icon" href="icons/icon-192.png">
+<link rel="apple-touch-icon" href="icons/icon-192.png">
+<style>
+:root{
+  --bg:#0f1216;
+  --surface:#171b21;
+  --surface2:#1f252e;
+  --border:#2a323d;
+  --text:#e9edf3;
+  --muted:#98a3b3;
+  --accent:#a3e635;
+  --accent-soft:rgba(163,230,53,.14);
+  --danger:#f87171;
+  --warn:#fbbf24;
+  --radius:12px;
+  --s1:4px; --s2:8px; --s3:12px; --s4:16px; --s5:24px; --s6:32px;
+  --content:920px;
+}
+*{box-sizing:border-box}
+html{scroll-behavior:smooth}
+body{
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font:16px/1.55 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;
+  -webkit-font-smoothing:antialiased;
+}
+main{max-width:var(--content);margin:0 auto;padding:var(--s5) var(--s4) var(--s6)}
+header.site{max-width:var(--content);margin:0 auto;padding:var(--s6) var(--s4) var(--s3)}
+h1{font-size:clamp(1.6rem,4vw,2.3rem);line-height:1.2;margin:0 0 var(--s2);letter-spacing:-.02em}
+.lead{color:var(--muted);margin:0;max-width:60ch}
+h2{font-size:1.15rem;margin:var(--s6) 0 var(--s3);letter-spacing:-.01em}
+h3{font-size:1rem;margin:0 0 var(--s3)}
+section{margin-bottom:var(--s5)}
+.card{
+  background:var(--surface);
+  border:1px solid var(--border);
+  border-radius:var(--radius);
+  padding:var(--s4);
+  margin-bottom:var(--s4);
+}
+.card h3{display:flex;align-items:baseline;gap:var(--s2)}
+.tag{
+  font-size:.72rem;font-weight:600;letter-spacing:.04em;text-transform:uppercase;
+  color:var(--accent);background:var(--accent-soft);
+  padding:2px 8px;border-radius:999px;
+}
+.row{display:flex;flex-wrap:wrap;gap:var(--s3);align-items:flex-end}
+.field{display:flex;flex-direction:column;gap:4px;min-width:130px}
+.field label{font-size:.78rem;color:var(--muted);white-space:nowrap}
+input,select{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);padding:8px 10px;font:inherit;font-size:.95rem;min-width:0;
+}
+input:focus-visible,select:focus-visible,button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+button{
+  background:var(--surface2);border:1px solid var(--border);border-radius:8px;
+  color:var(--text);padding:8px 14px;font:inherit;font-size:.92rem;cursor:pointer;
+  transition:background .15s,border-color .15s;
+}
+button:hover:not(:disabled){border-color:var(--accent);color:var(--accent)}
+button:disabled{opacity:.45;cursor:not-allowed}
+button.primary{background:var(--accent);border-color:var(--accent);color:#101408;font-weight:600}
+button.primary:hover:not(:disabled){background:#b8ef52;color:#101408}
+.hint{font-size:.8rem;color:var(--muted);margin:var(--s2) 0 0}
+.warn{
+  color:var(--warn);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.35);
+  border-radius:8px;padding:var(--s2) var(--s3);font-size:.9rem;margin:var(--s3) 0 0;
+}
+.result{margin-top:var(--s4)}
+table{width:100%;border-collapse:collapse;font-size:.92rem}
+th,td{padding:7px 8px;border-bottom:1px solid var(--border);text-align:right;white-space:nowrap}
+th{color:var(--muted);font-weight:600;font-size:.76rem;text-transform:uppercase;letter-spacing:.05em}
+td:first-child,th:first-child{text-align:left;padding-left:0}
+td:last-child,th:last-child{padding-right:0}
+tr.peak td{background:var(--accent-soft)}
+.check{transform:translateY(1px)}
+.summary{
+  display:flex;flex-wrap:wrap;gap:var(--s3) var(--s5);margin:var(--s3) 0 0;
+  font-size:.9rem;color:var(--muted);
+}
+.summary b{color:var(--text);font-variant-numeric:tabular-nums}
+.actions{display:flex;flex-wrap:wrap;gap:var(--s2);margin-top:var(--s3)}
+.last-info{font-size:.85rem;color:var(--muted);margin:var(--s2) 0 0}
+details.help{margin:var(--s3) 0 0;font-size:.9rem;color:var(--muted)}
+details.help summary{cursor:pointer;color:var(--text);font-size:.9rem}
+details.help ul{margin:var(--s2) 0;padding-left:1.2em}
+.log-table td,.log-table th{text-align:left;white-space:normal}
+.log-table td.num,.log-table th.num{text-align:right;font-variant-numeric:tabular-nums}
+.badge{
+  display:inline-block;font-size:.72rem;font-weight:600;padding:2px 8px;border-radius:999px;
+}
+.badge.heavy{color:#fca5a5;background:rgba(248,113,113,.14)}
+.badge.light{color:#7dd3fc;background:rgba(125,211,252,.14)}
+.del{
+  background:none;border:none;color:var(--muted);cursor:pointer;padding:2px 6px;font-size:1rem;
+}
+.del:hover{color:var(--danger)}
+.empty{color:var(--muted);font-size:.9rem;padding:var(--s3) 0}
+.session{
+  position:sticky;bottom:0;z-index:10;
+  margin-top:var(--s4);padding:var(--s3);border-radius:8px;
+  background:var(--surface2);border:1px solid var(--border);
+  box-shadow:0 -8px 24px rgba(0,0,0,.45);
+}
+.session-top{display:flex;flex-wrap:wrap;gap:var(--s2);align-items:center;justify-content:space-between;margin-bottom:var(--s2)}
+.session-status{font-size:.9rem;color:var(--muted)}
+.session-status b{color:var(--text)}
+.timer{
+  font-size:2.8rem;font-weight:700;font-variant-numeric:tabular-nums;
+  letter-spacing:.02em;line-height:1.1;
+}
+.timer.rest{color:var(--accent)}
+.session-phase{font-size:.85rem;color:var(--muted)}
+.progress-note{font-size:.88rem;color:var(--text);background:var(--accent-soft);border-radius:8px;padding:var(--s2) var(--s3);margin:var(--s3) 0 0}
+.progress-note.warn{color:var(--warn);background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.3)}
+footer{max-width:var(--content);margin:0 auto;padding:0 var(--s4) var(--s6);color:var(--muted);font-size:.82rem}
+@media (max-width:640px){
+  .field{min-width:calc(50% - var(--s3))}
+  th,td{padding:6px 6px}
+}
+@media print{
+  body{background:#fff;color:#000}
+  .card{border-color:#ccc;background:#fff}
+  .actions,button{display:none}
+}
+</style>
+</head>
+<body>
+
+<header class="site">
+  <h1>Волны: дневник тренировок</h1>
+  <p class="lead">Вписываешь максимум повторений и вес — страница сама подбирает индивидуальную волну под ~6 минут с максимумом эффективных повторений. Результаты сохраняются в браузере и работают как дневник.</p>
+  <p class="hint">Темп фиксированный: 2 с вниз · 1 с вверх = 3 с на повтор. Отдых между ступенями — 28–45 с, подбирается по объёму ступени: больше повторений — длиннее отдых.</p>
+</header>
+
+<main>
+  <section>
+    <h2>Упражнения</h2>
+    <div id="cards"></div>
+  </section>
+
+  <section>
+    <h2>Дневник тренировок</h2>
+    <div class="card">
+      <div class="actions" style="margin:0 0 var(--s3)">
+        <button id="exportBtn">Экспорт дневника (JSON)</button>
+        <button id="importBtn">Импорт из файла</button>
+        <input type="file" id="importFile" accept=".json,application/json" hidden>
+      </div>
+      <div id="logArea"></div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  Данные хранятся локально в этом браузере (localStorage) и никуда не отправляются. Периодически делай экспорт, чтобы не потерять дневник при очистке данных браузера.
+</footer>
+
+<script>
+(function(){
+'use strict';
+
+var LS_KEY = 'workout_waves_v1';
+
+var TEMPO = 3;               // сек на повтор: 2 вниз + 1 вверх
+var TIME_LIMIT = 360;        // сек: 6 минут — жёсткий потолок всей волны
+var REST_MIN = 28, REST_MAX = 45;
+
+var EXERCISES = [
+  {id:'pushups', name:'Отжимания',     hint:'доп. вес: рюкзак, жилет (0 — свой вес)'},
+  {id:'squats',  name:'Приседания',    hint:'доп. вес: рюкзак, гантели (0 — свой вес)'},
+  {id:'dbrow',   name:'Тяга гантелей', hint:'вес гантели в руке, кг'}
+];
+
+var defaultState = function(){
+  return {
+    exercises:{ pushups:{weight:'',max:''}, squats:{weight:'',max:''}, dbrow:{weight:'',max:''} },
+    plans:{},
+    log:[]
+  };
+};
+
+var state = defaultState();
+var storageOk = true;
+
+function loadState(){
+  try{
+    var raw = localStorage.getItem(LS_KEY);
+    if(raw){
+      var parsed = JSON.parse(raw);
+      var base = defaultState();
+      for(var k in base){
+        if(!(k in parsed)) continue;
+        if(k==='exercises'){
+          for(var e in base.exercises){
+            if(parsed.exercises && parsed.exercises[e]){
+              var src = parsed.exercises[e];
+              base.exercises[e] = {weight: src.weight !== undefined ? src.weight : '', max: src.max !== undefined ? src.max : ''};
+            }
+          }
+        } else { base[k] = parsed[k]; }
+      }
+      if(!Array.isArray(base.log)) base.log = [];
+      if(typeof base.plans !== 'object' || base.plans === null) base.plans = {};
+      state = base;
+    }
+  }catch(e){ storageOk = false; }
+}
+
+function saveState(){
+  try{ localStorage.setItem(LS_KEY, JSON.stringify(state)); }
+  catch(e){ storageOk = false; }
+}
+
+/* ---------- расчёты ---------- */
+
+// отдых подбирается по объёму ступени: 10 + 1.4×повторов, зажато в 28–45 с
+// (мягкая зависимость: длинные ступени отдыхают дольше, но не «съедают» время волны)
+function restFor(reps){
+  return Math.max(REST_MIN, Math.min(REST_MAX, Math.round(10 + 1.4 * reps)));
+}
+
+// индивидуальная волна: пик 60–70% от максимума; перебираем подъём (число ступеней и шаг)
+// и спуск (число ступеней и свой шаг, спуск не положе подъёма). Выбираем максимум объёма
+// при времени всей волны до 6 минут.
+function buildAdaptiveWave(maxReps){
+  var lo = Math.max(1, Math.ceil(maxReps * 0.60 - 1e-9));
+  var hi = Math.max(1, Math.floor(maxReps * 0.70 + 1e-9));
+  var peaks = [];
+  if(lo <= hi){
+    for(var p = lo; p <= hi; p++) peaks.push(p);
+  } else {
+    // целое не попадает в 60–70% (бывает при максимуме 7): берём ближайший к 65%
+    peaks.push(Math.max(1, Math.round(maxReps * 0.65)));
+  }
+  var candidates = [];
+  for(var pi = 0; pi < peaks.length; pi++){
+    var peak = peaks[pi];
+    for(var asc = 2; asc <= 4; asc++){
+      for(var dA = 1; dA <= 6; dA++){
+        var start = peak - dA * (asc - 1);
+        if(start < 1) continue;
+        var up = [];
+        for(var j = 0; j < asc; j++) up.push(start + j * dA);
+        var descList = asc >= 3 ? [1, 2] : [1]; // максимум 6 подходов: подъём 3-4 ступени + 2 ступени спуска; при 4 подходах и ниже спускается только последняя
+        for(var di = 0; di < descList.length; di++){
+          var nDesc = descList[di];
+        for(var dD = dA; dD <= 6; dD++){
+            var reps = up.slice();
+            var ok = true;
+            for(var k = 1; k <= nDesc; k++){
+              var v = peak - dD * k;
+              if(v < (peak >= 5 ? 2 : 1)){ ok = false; break; } // спуск до 1 — только на маленьком пике (максимум 5: 1-2-3-2-1)
+              reps.push(v);
+            }
+            if(!ok || reps.length < 2) continue;
+            var rests = [];
+            for(var i = 0; i < reps.length - 1; i++) rests.push(restFor(reps[i]));
+            var work = reps.reduce(function(a,r){ return a + r * TEMPO; }, 0);
+            var rest = rests.reduce(function(a,r){ return a + r; }, 0);
+            candidates.push({
+              reps: reps, rests: rests, peak: peak, dA: dA, dD: dD,
+              vol: reps.reduce(function(a,r){ return a + r; }, 0),
+              total: work + rest
+            });
+          }
+        }
+      }
+    }
+  }
+  if(!candidates.length){
+    var topPeak = peaks[peaks.length - 1];
+    var s2 = Math.max(1, topPeak - 1);
+    var r2 = [s2, topPeak, s2];
+    return {
+      reps: r2,
+      rests: [restFor(r2[0])],
+      peak: topPeak,
+      vol: r2[0] + topPeak + s2,
+      total: (r2[0] + topPeak + s2) * TEMPO + restFor(r2[0])
+    };
+  }
+  var fit = candidates.filter(function(c){ return c.total <= TIME_LIMIT; });
+  var pool = fit.length ? fit : candidates;
+  // целевой объём: примерно 2.55×максимум (эталон — волна для 20: 4-7-10-13-10-7 = 51).
+  // Объём растёт с максимумом и не падает.
+  // Там, где целевой объём недостижим за ~6 минут (верхний диапазон), берём самую объёмную волну.
+  var target = Math.round(2.55 * maxReps);
+  pool.sort(function(a,b){
+    var da = Math.abs(a.vol - target), db = Math.abs(b.vol - target);
+    if(da !== db) return da - db;                  // ближе всего к целевому объёму
+    if(a.vol !== b.vol) return b.vol - a.vol;      // при равной близости — объёмнее
+    if(a.reps.length !== b.reps.length) return b.reps.length - a.reps.length; // пологая волна: больше подходов
+    var sym = Math.abs(a.dA - a.dD) - Math.abs(b.dA - b.dD);
+    if(sym !== 0) return sym;                      // симметричный спуск, как 4-7-10-13-10-7
+    if(a.total !== b.total) return a.total - b.total; // при равном — быстрее
+    return b.peak - a.peak;                        // при равном — пик повыше
+  });
+  return pool[0];
+}
+
+function buildPlan(type, weight, reps, waveName){
+  var rests = [];
+  for(var i = 0; i < reps.length - 1; i++) rests.push(restFor(reps[i]));
+  var work = reps.reduce(function(a,r){ return a + r * TEMPO; }, 0);
+  var rest = rests.reduce(function(a,r){ return a + r; }, 0);
+  // спокойный отдых: свободное время раздаём от самой тяжёлой ступени к лёгким —
+  // отдых после пика максимально возможный (до 45 с), в начале волны меньше
+  var spare = TIME_LIMIT - (work + rest), added = 0, order = [];
+  for(var j = 0; j < rests.length; j++) order.push(j);
+  order.sort(function(a,b){ return reps[b] - reps[a]; });
+  for(var k = 0; k < order.length && spare > 0; k++){
+    var pos = order[k], want = REST_MAX - rests[pos];
+    if(want > 0){
+      var give = Math.min(want, spare);
+      rests[pos] += give; added += give; spare -= give;
+    }
+  }
+  return {
+    type: type, waveName: waveName, weight: weight, reps: reps, rests: rests,
+    total: reps.reduce(function(a,r){ return a + r; }, 0),
+    workTime: work, restTime: rest + added, totalTime: work + rest + added
+  };
+}
+
+function fmtSec(sec){
+  if(!sec) return '0:00';
+  var m = Math.floor(sec/60), s = sec%60;
+  return m + ':' + (s<10?'0':'') + s;
+}
+
+function fmtDate(ts){
+  var d = new Date(ts);
+  var now = new Date();
+  var sameDay = function(a,b){ return a.getFullYear()===b.getFullYear() && a.getMonth()===b.getMonth() && a.getDate()===b.getDate(); };
+  var yest = new Date(now.getTime() - 86400000);
+  var hm = ('0'+d.getHours()).slice(-2) + ':' + ('0'+d.getMinutes()).slice(-2);
+  if(sameDay(d, now)) return 'сегодня ' + hm;
+  if(sameDay(d, yest)) return 'вчера ' + hm;
+  var dd = ('0'+d.getDate()).slice(-2), mm = ('0'+(d.getMonth()+1)).slice(-2);
+  return dd+'.'+mm+'.'+d.getFullYear()+' '+hm;
+}
+
+function esc(s){
+  return String(s).replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;');
+}
+
+/* ---------- карточки упражнений ---------- */
+
+function cardHTML(ex){
+  var exState = state.exercises[ex.id];
+  return '' +
+  '<div class="card" data-ex="'+ex.id+'">' +
+    '<h3>'+esc(ex.name)+' <span class="tag">['+ex.id+']</span></h3>' +
+    '<div class="row">' +
+      '<div class="field"><label for="w-'+ex.id+'">Вес, кг</label>' +
+        '<input id="w-'+ex.id+'" type="number" step="0.5" min="0" max="300" value="'+esc(exState.weight)+'" placeholder="0"></div>' +
+      '<div class="field"><label for="m-'+ex.id+'">Максимум повторений</label>' +
+        '<input id="m-'+ex.id+'" type="number" min="5" max="25" value="'+esc(exState.max)+'" placeholder="например, 20"></div>' +
+      '<div class="field"><label>&nbsp;</label><button class="primary" data-act="calc" data-ex="'+ex.id+'">Рассчитать</button></div>' +
+    '</div>' +
+    '<p class="hint">'+esc(ex.hint)+' Максимум — сколько сделал чисто с этим весом на проверке.</p>' +
+    '<div class="session" data-role="session" hidden></div>' +
+    '<div class="result" data-role="result"></div>' +
+    '<div data-role="progress"></div>' +
+  '</div>';
+}
+
+function planHTML(ex, plan, maxUsed){
+  var peak = Math.max.apply(null, plan.reps);
+  var pctTxt = maxUsed ? ' = ' + Math.round(peak/maxUsed*100) + '% от максимума ' + maxUsed : '';
+  var typeBadge = plan.type==='heavy' ? '<span class="badge heavy">тяжёлая</span>' : '<span class="badge light">лёгкая</span>';
+  var rows = '';
+  for(var i=0;i<plan.reps.length;i++){
+    var isPeak = plan.reps[i]===peak && plan.reps.filter(function(r){return r===peak;}).length===1;
+    rows += '<tr'+(isPeak?' class="peak"':'')+'>' +
+      '<td>Подход '+(i+1)+'</td>' +
+      '<td class="num"><b>'+plan.reps[i]+'</b> повт.</td>' +
+      '<td class="num">'+plan.weight+' кг</td>' +
+      '<td class="num">'+fmtSec(plan.reps[i]*TEMPO)+'</td>' +
+      '<td class="num">'+(i<plan.reps.length-1 ? fmtSec(plan.rests[i]) : '—')+'</td>' +
+      '<td style="text-align:center"><input class="check" type="checkbox" data-idx="'+i+'" aria-label="выполнен подход '+(i+1)+'"></td>' +
+    '</tr>';
+  }
+  return '' +
+  '<p class="hint" style="margin-top:0"><b style="color:var(--text)">'+typeBadge+'</b> · '+esc(plan.waveName)+' · пик <b style="color:var(--text)">'+peak+'</b> повт.'+pctTxt+'</p>' +
+  '<table><thead><tr><th>Подход</th><th class="num">Повторы</th><th class="num">Вес</th><th class="num">Работа</th><th class="num">Отдых после</th><th>Готово</th></tr></thead>' +
+  '<tbody>'+rows+'</tbody></table>' +
+  '<div class="summary">' +
+    '<span>Объём: <b>'+plan.total+'</b> повт.</span>' +
+    '<span>Работа: <b>'+fmtSec(plan.workTime)+'</b></span>' +
+    '<span>Отдых: <b>'+fmtSec(plan.restTime)+'</b></span>' +
+    '<span>Вся волна: <b>'+fmtSec(plan.totalTime)+'</b></span>' +
+  '</div>' +
+  '<div class="actions">' +
+    '<button class="primary" data-act="start" data-ex="'+ex.id+'">Старт таймер</button>' +
+    '<button data-act="log" data-ex="'+ex.id+'">Записать в дневник</button>' +
+    '<button data-act="light" data-ex="'+ex.id+'" title="Вес ÷2 и повторения с пиком 50%">Лёгкий день</button>' +
+  '</div>' +
+  '<p class="hint">Как только волна идёт чисто с запасом на пике — добавь вес и пересчитай максимум: схема подстроится сама.</p>';
+}
+
+function findPlanRoot(ex){
+  var card = document.querySelector('.card[data-ex="'+ex.id+'"]');
+  return card ? card.querySelector('[data-role="result"]') : null;
+}
+
+function renderPlan(ex, plan, maxUsed){
+  state.plans[ex.id] = plan;
+  state.plans[ex.id]._maxUsed = maxUsed || null;
+  saveState();
+  var root = findPlanRoot(ex);
+  if(!root) return;
+  var warn = (maxUsed && maxUsed > 25) ? '<p class="warn">Максимум '+maxUsed+' — выше 25. Добавь вес и перемерь максимум с ним, затем впиши новое число.</p>' : '';
+  root.innerHTML = warn + planHTML(ex, plan, maxUsed);
+}
+
+function getInputs(ex){
+  var wRaw = document.getElementById('w-'+ex.id).value;
+  var m = parseInt(document.getElementById('m-'+ex.id).value, 10);
+  var w = parseFloat(wRaw);
+  if(isNaN(w) || w < 0) w = 0;
+  state.exercises[ex.id] = {weight: wRaw === '' ? '' : w, max: isNaN(m) ? '' : m};
+  saveState();
+  return {weight: w, max: m};
+}
+
+function doCalc(ex){
+  var inp = getInputs(ex);
+  var root = findPlanRoot(ex);
+  if(isNaN(inp.max) || inp.max < 1){
+    root.innerHTML = '<p class="warn">Впиши максимум повторений (от 5 до 25) — сколько сделал чисто с этим весом на проверке максимума.</p>';
+    return;
+  }
+  if(inp.max < 5){
+    root.innerHTML = '<p class="warn">Минимум для волны — 5 повторений. Если чисто делаешь меньше — снизь вес и перемерь максимум.</p>';
+    return;
+  }
+  if(inp.max > 25){
+    root.innerHTML = '<p class="warn">Максимум '+inp.max+' — выше 25. Добавь вес и перемерь максимум с ним, затем впиши новое число (оно должно уложиться в 25).</p>';
+    return;
+  }
+  var wave = buildAdaptiveWave(inp.max);
+  var plan = buildPlan('heavy', inp.weight, wave.reps, 'Индивидуальная волна: ' + wave.reps.join('-'));
+  renderPlan(ex, plan, inp.max);
+}
+
+function lastEntry(exId){
+  for(var i=state.log.length-1;i>=0;i--){
+    if(state.log[i].exId===exId) return state.log[i];
+  }
+  return null;
+}
+
+function makeLight(ex){
+  var last = lastEntry(ex.id);
+  if(!last){
+    var root0 = findPlanRoot(ex);
+    if(root0) root0.insertAdjacentHTML('beforeend', '<p class="warn">Сначала запиши тяжёлую тренировку — лёгкий день строится на её половине.</p>');
+    return;
+  }
+  var weight = last.weight > 0 ? Math.max(0, Math.round(last.weight * 0.5 * 2) / 2) : 0;
+  var reps = last.reps.map(function(r){ return Math.max(1, Math.round(r * 0.5)); });
+  var plan = buildPlan('light', weight, reps, 'Лёгкий день: вес и повторения — половина от '+fmtDate(last.ts));
+  renderPlan(ex, plan, last.maxUsed || null);
+}
+
+/* ---------- таймер сессии и автоподсказка прогрессии ---------- */
+var session = null;
+var audioCtx = null;
+var PREPARE_SEC = 10;
+var COOLDOWN_SEC = 120;
+
+function ensureAudio(){
+  if(!audioCtx){
+    try{ audioCtx = new (window.AudioContext || window.webkitAudioContext)(); }catch(e){ audioCtx = null; }
+  }
+  if(audioCtx && audioCtx.state === 'suspended'){ try{ audioCtx.resume(); }catch(e){} }
+}
+
+function beep(freq, dur, delay){
+  if(!audioCtx) return;
+  try{
+    var t = audioCtx.currentTime + (delay || 0);
+    var o = audioCtx.createOscillator();
+    var g = audioCtx.createGain();
+    o.type = 'sine';
+    o.frequency.value = freq;
+    g.gain.setValueAtTime(0.0001, t);
+    g.gain.exponentialRampToValueAtTime(0.3, t + 0.02);
+    g.gain.exponentialRampToValueAtTime(0.0001, t + dur);
+    o.connect(g);
+    g.connect(audioCtx.destination);
+    o.start(t);
+    o.stop(t + dur + 0.05);
+  }catch(e){}
+}
+
+function vibrate(pattern){
+  if(navigator.vibrate){ try{ navigator.vibrate(pattern); }catch(e){} }
+}
+
+function exById(id){
+  for(var i=0;i<EXERCISES.length;i++){ if(EXERCISES[i].id===id) return EXERCISES[i]; }
+  return null;
+}
+
+function sessionEl(exId){
+  var card = document.querySelector('.card[data-ex="'+exId+'"]');
+  return card ? card.querySelector('[data-role="session"]') : null;
+}
+
+function markCheck(exId, idx){
+  var card = document.querySelector('.card[data-ex="'+exId+'"]');
+  var box = card && card.querySelector('.check[data-idx="'+idx+'"]');
+  if(box) box.checked = true;
+}
+
+function countChecks(exId){
+  var card = document.querySelector('.card[data-ex="'+exId+'"]');
+  return card ? card.querySelectorAll('.check:checked').length : 0;
+}
+
+function startSession(ex){
+  var plan = state.plans[ex.id];
+  if(!plan) return;
+  if(session){
+    if(!confirm('Уже идёт таймер. Остановить его и начать новую сессию?')) return;
+    stopSession();
+  }
+  ensureAudio();
+  requestWakeLock();
+  var card = document.querySelector('.card[data-ex="'+ex.id+'"]');
+  Array.prototype.forEach.call(card.querySelectorAll('.check'), function(b){ b.checked = false; });
+  session = {
+    exId: ex.id, i: 0, phase: 'prepare',
+    phaseTotal: PREPARE_SEC,
+    remainSec: PREPARE_SEC,
+    elapsedSec: 0,
+    startAt: Date.now(), paused: false,
+    lastWhole: PREPARE_SEC
+  };
+  session.interval = setInterval(tickSession, 250);
+  beep(880, 0.15);
+  renderSessionPanel();
+}
+
+function tickSession(){
+  if(!session || session.paused) return;
+  var elapsed = (Date.now() - session.startAt) / 1000;
+  if(session.phase === 'work'){
+    session.elapsedSec = Math.floor(elapsed);
+    renderSessionTimer();
+    return;
+  }
+  var whole = Math.max(0, Math.ceil(session.phaseTotal - elapsed));
+  if(whole !== session.lastWhole){
+    session.lastWhole = whole;
+    if(whole >= 1 && whole <= 3) beep(880, 0.12);
+  }
+  session.remainSec = whole;
+  if(session.remainSec <= 0){ advanceSession(); return; }
+  renderSessionTimer();
+}
+
+function advanceSession(){
+  if(!session) return;
+  var plan = state.plans[session.exId];
+  if(session.phase === 'cooldown'){ endCooldown(false); return; }
+  if(session.phase === 'prepare'){
+    beep(660, 0.3);
+    vibrate([100]);
+    session.phase = 'work';
+    session.phaseTotal = plan.reps[session.i] * TEMPO;
+    session.startAt = Date.now();
+    session.elapsedSec = 0;
+  } else if(session.phase === 'work'){
+    markCheck(session.exId, session.i);
+    beep(660, 0.2);
+    vibrate([60]);
+    if(session.i >= plan.reps.length - 1){ finishSession(); return; }
+    session.phase = 'rest';
+    session.phaseTotal = plan.rests[session.i];
+    session.startAt = Date.now();
+    session.remainSec = session.phaseTotal;
+    session.lastWhole = session.phaseTotal;
+  } else {
+    session.i++;
+    session.phase = 'work';
+    session.phaseTotal = plan.reps[session.i] * TEMPO;
+    session.startAt = Date.now();
+    session.elapsedSec = 0;
+  }
+  renderSessionPanel();
+}
+
+function pauseSession(){
+  if(!session) return;
+  if(session.paused){
+    session.startAt += Date.now() - session.pauseAt;
+    session.paused = false;
+  } else {
+    session.pauseAt = Date.now();
+    session.paused = true;
+  }
+  renderSessionPanel();
+}
+
+function extendRest(){
+  if(!session || session.phase !== 'rest') return;
+  session.startAt += 15000;
+  renderSessionTimer();
+}
+
+function finishSession(){
+  if(!session) return;
+  var exId = session.exId;
+  var plan = state.plans[exId];
+  var ex = exById(exId);
+  beep(880, 0.3);
+  beep(1174, 0.35, 0.35);
+  vibrate([150, 100, 200]);
+  if(plan && ex) saveToLog(ex, plan);
+  // отдых 2 минуты перед следующим упражнением
+  session.phase = 'cooldown';
+  session.phaseTotal = COOLDOWN_SEC;
+  session.remainSec = COOLDOWN_SEC;
+  session.startAt = Date.now();
+  session.lastWhole = COOLDOWN_SEC;
+  renderSessionPanel();
+}
+
+function endCooldown(early){
+  if(!session) return;
+  var exId = session.exId;
+  clearInterval(session.interval);
+  session = null;
+  if(!early){
+    beep(880, 0.3);
+    beep(1174, 0.35, 0.35);
+    vibrate([150, 100, 200]);
+  }
+  var el = sessionEl(exId);
+  if(el){ el.hidden = true; el.innerHTML = ''; }
+  var card = document.querySelector('.card[data-ex="'+exId+'"]');
+  var root = card && card.querySelector('[data-role="result"]');
+  if(root) root.insertAdjacentHTML('beforeend', '<p class="hint" style="color:var(--accent)">Отдых 2 мин завершён — переходи к следующему упражнению.</p>');
+}
+
+function stopSession(){
+  if(!session) return;
+  clearInterval(session.interval);
+  session = null;
+  releaseWakeLock();
+  EXERCISES.forEach(function(ex){
+    var el = sessionEl(ex.id);
+    if(el){ el.hidden = true; el.innerHTML = ''; }
+  });
+}
+
+function renderSessionPanel(){
+  if(!session) return;
+  var ex = exById(session.exId);
+  var plan = state.plans[session.exId];
+  var el = sessionEl(ex.id);
+  if(!el) return;
+  el.hidden = false;
+  var phaseLabel, timerTxt, timerCls, phaseNote, extraBtns;
+  if(session.phase === 'prepare'){
+    phaseLabel = 'Подготовка';
+    timerTxt = fmtSec(session.remainSec);
+    timerCls = 'rest';
+    phaseNote = 'До старта подхода 1 — встань в исходное положение';
+    extraBtns = '<button data-act="skip">Сразу к подходу</button>';
+  } else if(session.phase === 'work'){
+    phaseLabel = 'Подход ' + (session.i + 1) + ' из ' + plan.reps.length + ' — <b>' + plan.reps[session.i] + ' повт. × ' + plan.weight + ' кг</b>';
+    timerTxt = fmtSec(session.elapsedSec);
+    timerCls = 'work';
+    phaseNote = 'Рекомендуемое время: ' + fmtSec(session.phaseTotal) + ' — условное, заканчивай по готовности и жми «Подход выполнен»';
+    extraBtns = '<button class="primary" data-act="next">Подход выполнен</button>';
+  } else if(session.phase === 'cooldown'){
+    phaseLabel = 'Отдых между упражнениями';
+    timerTxt = fmtSec(session.remainSec);
+    timerCls = 'rest';
+    phaseNote = 'После отдыха — переходи к следующему упражнению';
+    extraBtns = '<button data-act="skip">Пропустить</button>';
+  } else {
+    phaseLabel = 'Отдых после подхода ' + (session.i + 1);
+    timerTxt = fmtSec(session.remainSec);
+    timerCls = 'rest';
+    phaseNote = 'Следующий: подход ' + (session.i + 2) + ' — ' + plan.reps[session.i + 1] + ' повт. × ' + plan.weight + ' кг';
+    extraBtns = '<button data-act="add15">+15 с</button>';
+  }
+  el.innerHTML =
+    '<div class="session-top">' +
+      '<div class="session-status"><b>' + phaseLabel + '</b></div>' +
+      '<div style="display:flex;gap:8px;flex-wrap:wrap">' +
+        '<button data-act="pause">' + (session.paused ? 'Продолжить' : 'Пауза') + '</button>' +
+        extraBtns +
+        '<button data-act="stop">Стоп</button>' +
+      '</div>' +
+    '</div>' +
+    '<div class="timer ' + timerCls + '">' + timerTxt + '</div>' +
+    '<div class="session-phase">' + phaseNote + '</div>' +
+    '<div class="summary"><span>Подходов выполнено: <b>' + countChecks(session.exId) + '</b> из ' + plan.reps.length + '</span></div>';
+}
+
+function renderSessionTimer(){
+  if(!session) return;
+  var el = sessionEl(session.exId);
+  if(!el) return;
+  var timer = el.querySelector('.timer');
+  if(timer){
+    var txt = session.phase === 'work' ? fmtSec(session.elapsedSec) : fmtSec(session.remainSec);
+    if(timer.textContent !== txt) timer.textContent = txt;
+  }
+  var cnt = el.querySelector('.summary b');
+  if(cnt) cnt.textContent = countChecks(session.exId);
+}
+
+function progressionHint(ex){
+  var heavy = state.log.filter(function(e){ return e.exId === ex.id && e.type === 'heavy'; });
+  if(!heavy.length) return null;
+  var last = heavy[heavy.length - 1];
+  var done = last.complete !== false;
+  var lightAfter = state.log.some(function(e){ return e.exId === ex.id && e.type === 'light' && e.ts > last.ts; });
+  if(lightAfter) return {cls:'', text:'Лёгкий день сделан — следующий раз снова тяжёлая волна с прежним весом (' + last.weight + ' кг).'};
+  if(!done) return {cls:'warn', text:'Последняя тяжёлая волна не добита: ' + last.total + ' повт. вместо полного объёма.'};
+  return {cls:'', text:'Тяжёлая волна записана — следующий день делай лёгким: кнопка «Лёгкий день» (вес ÷2, пик 50% повторений). После двух чистых тяжёлых волн с одним весом — добавляй 2,5–5 кг и перемеряй максимум.'};
+}
+
+function renderProgressAll(){
+  EXERCISES.forEach(function(ex){
+    var el = document.querySelector('.card[data-ex="'+ex.id+'"] [data-role="progress"]');
+    if(!el) return;
+    var h = progressionHint(ex);
+    el.innerHTML = h ? '<p class="progress-note' + (h.cls ? ' ' + h.cls : '') + '">Прогрессия: ' + esc(h.text) + '</p>' : '';
+  });
+}
+
+/* ---------- дневник ---------- */
+
+function saveToLog(ex, plan){
+  var card = document.querySelector('.card[data-ex="'+ex.id+'"]');
+  var boxes = card ? Array.prototype.slice.call(card.querySelectorAll('.check')) : [];
+  var doneIdx = boxes.map(function(b,i){ return b.checked ? i : -1; }).filter(function(i){ return i>=0; });
+  var reps, rests;
+  if(doneIdx.length > 0){
+    reps = doneIdx.map(function(i){ return plan.reps[i]; });
+    rests = plan.rests.slice(doneIdx[0], doneIdx[doneIdx.length-1]);
+  } else {
+    reps = plan.reps.slice();
+    rests = plan.rests.slice();
+  }
+  var entry = {
+    ts: Date.now(), exId: ex.id, exName: ex.name,
+    type: plan.type, weight: plan.weight,
+    reps: reps, total: reps.reduce(function(a,r){ return a+r; }, 0),
+    waveName: plan.waveName,
+    workTime: reps.reduce(function(a,r){ return a + r*TEMPO; }, 0),
+    restTime: rests.reduce(function(a,r){ return a+r; }, 0),
+    maxUsed: plan._maxUsed || null,
+    complete: (doneIdx.length === 0 || doneIdx.length === plan.reps.length)
+  };
+  entry.totalTime = entry.workTime + entry.restTime;
+  state.log.push(entry);
+  saveState();
+  renderLog();
+  var root = findPlanRoot(ex);
+  if(root) root.insertAdjacentHTML('beforeend', '<p class="hint" style="color:var(--accent)">Записано в дневник: '+reps.join('–')+' × '+plan.weight+' кг.</p>');
+}
+
+function renderLog(){
+  var area = document.getElementById('logArea');
+  if(!state.log.length){
+    area.innerHTML = '<p class="empty">Пока пусто. Рассчитай волну, отметь выполненные подходы и нажми «Записать в дневник».</p>';
+    renderProgressAll();
+    return;
+  }
+  var sorted = state.log.slice().sort(function(a,b){ return b.ts - a.ts; });
+  var rows = sorted.map(function(e){
+    return '<tr>' +
+      '<td>'+fmtDate(e.ts)+'</td>' +
+      '<td>'+esc(e.exName)+'</td>' +
+      '<td>'+(e.type==='heavy'?'<span class="badge heavy">тяжёлая</span>':'<span class="badge light">лёгкая</span>')+'</td>' +
+      '<td class="num">'+e.weight+' кг</td>' +
+      '<td class="num">'+e.reps.join('–')+'</td>' +
+      '<td class="num"><b>'+e.total+'</b></td>' +
+      '<td class="num">'+fmtSec(e.totalTime)+'</td>' +
+      '<td><button class="del" data-del="'+e.ts+'" title="Удалить запись" aria-label="Удалить запись">×</button></td>' +
+    '</tr>';
+  }).join('');
+  var totalReps = sorted.reduce(function(a,e){ return a + e.total; }, 0);
+  area.innerHTML =
+    '<table class="log-table"><thead><tr><th>Когда</th><th>Упражнение</th><th>Тип</th><th class="num">Вес</th><th class="num">Схема</th><th class="num">Объём</th><th class="num">Время</th><th></th></tr></thead>' +
+    '<tbody>'+rows+'</tbody></table>' +
+    '<p class="hint">Всего записей: '+sorted.length+' · суммарный объём: '+totalReps+' повторений.</p>';
+  renderProgressAll();
+}
+
+function deleteEntry(ts){
+  if(!confirm('Удалить эту запись из дневника?')) return;
+  state.log = state.log.filter(function(e){ return e.ts !== ts; });
+  saveState();
+  renderLog();
+}
+
+function exportLog(){
+  var blob = new Blob([JSON.stringify({app:'workout-waves', exported: new Date().toISOString(), data: state}, null, 2)], {type:'application/json'});
+  var a = document.createElement('a');
+  a.href = URL.createObjectURL(blob);
+  a.download = 'workout-diary-' + new Date().toISOString().slice(0,10) + '.json';
+  document.body.appendChild(a);
+  a.click();
+  document.body.removeChild(a);
+  URL.revokeObjectURL(a.href);
+}
+
+function importLog(file){
+  var reader = new FileReader();
+  reader.onload = function(){
+    try{
+      var parsed = JSON.parse(reader.result);
+      var data = parsed && parsed.data ? parsed.data : parsed;
+      if(!data || !Array.isArray(data.log)) throw new Error('bad');
+      if(!confirm('Заменить текущий дневник данными из файла ('+data.log.length+' записей)?')) return;
+      var base = defaultState();
+      for(var k in base){ if(k in data) base[k] = data[k]; }
+      if(!Array.isArray(base.log)) base.log = [];
+      if(typeof base.plans !== 'object' || base.plans === null) base.plans = {};
+      state = base;
+      saveState();
+      renderAll();
+    }catch(e){
+      alert('Не удалось прочитать файл: ожидается JSON, выгруженный из этого приложения.');
+    }
+  };
+  reader.readAsText(file);
+}
+
+/* ---------- запуск ---------- */
+
+function renderAll(){
+  document.getElementById('cards').innerHTML = EXERCISES.map(cardHTML).join('');
+  EXERCISES.forEach(function(ex){
+    var card = document.querySelector('.card[data-ex="'+ex.id+'"]');
+    var inputs = card.querySelectorAll('input');
+    Array.prototype.forEach.call(inputs, function(el){ el.addEventListener('change', function(){ getInputs(ex); }); });
+
+    card.querySelector('#m-'+ex.id).addEventListener('keydown', function(e){ if(e.key==='Enter') doCalc(ex); });
+
+    // восстановить сохранённый план
+    var saved = state.plans[ex.id];
+    if(saved && saved.reps && saved.reps.length){
+      renderPlan(ex, saved, saved._maxUsed);
+    }
+
+    // статус последней записи
+    var last = lastEntry(ex.id);
+    if(last){
+      card.insertAdjacentHTML('beforeend',
+        '<p class="last-info">Последняя запись: '+fmtDate(last.ts)+' — '+esc(last.waveName)+' · '+last.reps.join('–')+' × '+last.weight+' кг ('+(last.type==='heavy'?'тяжёлая':'лёгкая')+').</p>');
+    } else {
+      card.insertAdjacentHTML('beforeend',
+        '<p class="last-info">Записей ещё нет. После тяжёлой тренировки жми «Лёгкий день» — вес ÷2 и повторения с пиком 50%.</p>');
+    }
+  });
+  renderLog();
+}
+
+loadState();
+
+document.addEventListener('click', function(e){
+  if(!e.target.closest) return;
+  var t = e.target.closest('[data-del]');
+  if(t){ deleteEntry(parseInt(t.getAttribute('data-del'), 10)); return; }
+  var act = e.target.closest('[data-act]');
+  if(!act) return;
+  var a = act.getAttribute('data-act');
+  var exId = act.getAttribute('data-ex');
+  var ex = exId ? exById(exId) : null;
+  if(a === 'calc' && ex){ doCalc(ex); return; }
+  if(a === 'log' && ex && state.plans[exId]){ saveToLog(ex, state.plans[exId]); return; }
+  if(a === 'light' && ex){ makeLight(ex); return; }
+  if(a === 'start' && ex){ startSession(ex); return; }
+  if(a === 'skip' && session && (session.phase === 'prepare' || session.phase === 'cooldown')){
+    if(session.phase === 'cooldown') endCooldown(true); else advanceSession();
+    return;
+  }
+  if(a === 'pause'){ pauseSession(); return; }
+  if(a === 'next'){ advanceSession(); return; }
+  if(a === 'add15'){ extendRest(); return; }
+  if(a === 'stop'){ stopSession(); }
+});
+
+document.getElementById('exportBtn').addEventListener('click', exportLog);
+document.getElementById('importBtn').addEventListener('click', function(){
+  document.getElementById('importFile').click();
+});
+document.getElementById('importFile').addEventListener('change', function(){
+  if(this.files && this.files[0]) importLog(this.files[0]);
+  this.value = '';
+});
+
+renderAll();
+
+if(!storageOk){
+  document.querySelector('footer').insertAdjacentHTML('beforebegin',
+    '<div class="warn" style="max-width:var(--content);margin:0 auto var(--s4)">Данные этого браузера не сохраняются между запусками (localStorage недоступен). Пользуйся экспортом дневника в JSON.</div>');
+}
+})();
+/* ---------- PWA: Wake Lock и service worker ---------- */
+var wakeLock = null;
+function requestWakeLock(){
+  if(navigator.wakeLock && navigator.wakeLock.request){
+    navigator.wakeLock.request('screen').then(function(l){ wakeLock = l; }).catch(function(){});
+  }
+}
+function releaseWakeLock(){
+  if(wakeLock){ try{ wakeLock.release(); }catch(e){} wakeLock = null; }
+}
+if('serviceWorker' in navigator && location.protocol.indexOf('http') === 0){
+  window.addEventListener('load', function(){
+    try{ navigator.serviceWorker.register('./service-worker.js').catch(function(){}); }catch(e){}
+  });
+}
+</script>
+</body>
+</html>

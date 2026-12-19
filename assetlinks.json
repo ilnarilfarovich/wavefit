@@ -1,0 +1,10 @@
+[
+  {
+    "relation": ["delegate_permission/common.handle_all_urls"],
+    "target": {
+      "namespace": "android_app",
+      "package_name": "app.wavefit.app",
+      "sha256_cert_fingerprints": ["CA:38:94:9C:F2:21:D4:02:C8:97:B8:B3:92:73:B2:A6:F2:17:AB:5E:84:17:60:0B:52:70:46:8E:79:A8:DA:FF"]
+    }
+  }
+]
